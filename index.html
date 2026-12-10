@@ -280,13 +280,13 @@
     </div>
 
     <script>
-        // Link do seu Apps Script configurado:
-        const API_URL = "https://script.google.com/macros/s/AKfycbzozDiRioh5rZ_9bBVV5N3bxqEnA8e7UAPlG6Uk2vmeouRwBIfiK6C3OJ_uO7kQCoN2hQ/exec";
+        // Link do seu novo Apps Script configurado:
+        const API_URL = "https://script.google.com/macros/s/AKfycbweqSOJD9BjfJ64ha3e5az3l5D0e574z-tTndwNeW8AwIC37TA1wbGLd-1Fv81dmR97Qw/exec";
 
         // Lista de keys válidas
         const VALID_KEYS = [
-            "MYSTIC-001", "MYSTIC-002", "MYSTIC-003", "MYSTIC-004", "MYSTIC-005",
-            "MYSTIC-006", "MYSTIC-007", "MYSTIC-008", "MYSTIC-009", "MYSTIC-010"
+            "MYSTIC-OEG1SD", "MYSTIC-X7K9PL", "MYSTIC-Q2M8NV", "MYSTIC-Z5R4TY", "MYSTIC-A1B2C3",
+            "MYSTIC-F9G8H7", "MYSTIC-J4K5L6", "MYSTIC-P0O9I8", "MYSTIC-U7Y6T5", "MYSTIC-W3E4R5"
         ];
 
         let isSpinning = false;
@@ -345,6 +345,9 @@
             try {
                 const response = await fetch(API_URL, {
                     method: 'POST',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8'
+                    },
                     body: JSON.stringify({ nick: discordNick, key: keyInput })
                 });
                 data = await response.json();
