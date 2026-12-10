@@ -305,8 +305,9 @@
         const WEBHOOK_URL = "COLE_O_LINK_DO_SEU_WEBHOOK_AQUI"; 
 
         // --- CONFIGURAÇÕES DA ROLETA ---
+        // Apenas a nova key "teste dois" está válida
         const VALID_KEYS = [
-            "teste1"
+            "teste dois"
         ];
 
         let isSpinning = false;
@@ -386,18 +387,12 @@
 
             markKeyAsUsed(keyInput);
 
-            // Chance de 1% de ganhar UP GRÁTIS
             const isWinner = Math.random() < 0.01; 
             const resultadoFinal = isWinner ? "UP GRÁTIS" : "NADA";
 
-            // O ponteiro fica no topo (0 graus).
-            // Como a roda está deitada (90 graus):
-            // UP GRÁTIS (Azul) está na direita, a roda para em 90 graus.
-            // NADA (Roxo) está na esquerda, a roda para em 270 graus.
             let stopAngle = isWinner ? 90 : 270; 
             const randomOffset = Math.floor(Math.random() * 60) - 30; 
             
-            // Calcula a rotação exata para a cor certa parar no ponteiro
             const currentAngleMod = currentRotation % 360;
             const targetRotation = currentRotation + (1800) + (stopAngle - currentAngleMod + randomOffset);
 
