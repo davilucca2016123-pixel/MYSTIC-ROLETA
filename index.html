@@ -82,7 +82,7 @@
             margin: 0 auto;
         }
 
-        /* Textos FIXOS e RETOS (Ficam por cima da roda) */
+        /* Textos nas laterais (Fixos, mas vão girar) */
         .wheel-text {
             position: absolute;
             font-weight: 900;
@@ -93,23 +93,24 @@
             pointer-events: none;
             top: 50%;
             left: 50%;
-            transform: translate(-50%, -50%);
             width: 100%;
             text-align: center;
+            /* Começam retos */
+            transform: translate(-50%, -50%) rotate(0deg);
+            transition: transform 5s cubic-bezier(0.17, 0.67, 0.12, 0.99);
         }
 
-        /* CORES DAS PALAVRAS */
         .text-up {
-            top: 25%; 
+            margin-top: -70px; /* Posição inicial em cima */
             color: #99ddff;
         }
 
         .text-nada {
-            top: 75%; 
+            margin-top: 70px; /* Posição inicial embaixo */
             color: #d9b3ff;
         }
 
-        /* A Roda que gira por baixo dos textos */
+        /* A Roda que gira */
         .wheel {
             width: 100%;
             height: 100%;
@@ -117,7 +118,7 @@
             border: 8px solid #2e1b4a;
             box-shadow: 0 0 30px rgba(125, 60, 232, 0.5), inset 0 0 20px rgba(0,0,0,0.8);
             
-            /* Cores: Azul em cima (0-180), Roxo embaixo (180-360) */
+            /* Azul em cima (0-180), Roxo embaixo (180-360) */
             background: conic-gradient(
                 #1b3b5c 0deg 180deg, 
                 #4a2b75 180deg 360deg
@@ -126,7 +127,7 @@
             position: relative;
             z-index: 10;
             
-            /* DEITADA: Gira 90 graus para ficar lado a lado */
+            /* Deitada */
             transform: rotate(90deg);
         }
 
@@ -244,19 +245,12 @@
         .result-lose { color: #ff6b6b; text-shadow: 0 0 10px #ff6b6b; }
 
         @media (max-width: 480px) {
-            .container {
-                padding: 2rem 1.5rem;
-            }
-            .wheel-container {
-                width: 240px;
-                height: 240px;
-            }
-            h1 {
-                font-size: 2rem;
-            }
-            .wheel-text {
-                font-size: 1.2rem;
-            }
+            .container { padding: 2rem 1.5rem; }
+            .wheel-container { width: 240px; height: 240px; }
+            h1 { font-size: 2rem; }
+            .wheel-text { font-size: 1.2rem; }
+            .text-up { margin-top: -60px; }
+            .text-nada { margin-top: 60px; }
         }
     </style>
 </head>
@@ -272,11 +266,11 @@
         <div class="wheel-container">
             <div class="pointer"></div>
             
-            <!-- Textos Fixos e Retos -->
-            <div class="wheel-text text-up">UP GRÁTIS</div>
-            <div class="wheel-text text-nada">NADA</div>
+            <!-- Textos nas laterais -->
+            <div class="wheel-text text-up" id="txt-up">UP GRÁTIS</div>
+            <div class="wheel-text text-nada" id="txt-nada">NADA</div>
 
-            <!-- A roda colorida que gira por baixo -->
+            <!-- A roda colorida -->
             <div class="wheel" id="wheel"></div>
             
             <div class="wheel-center">🎁</div>
@@ -301,17 +295,11 @@
     </div>
 
     <script>
-        // --- CONFIGURAÇÕES DO WEBHOOK DO DISCORD ---
         const WEBHOOK_URL = "COLE_O_LINK_DO_SEU_WEBHOOK_AQUI"; 
-
-        // --- CONFIGURAÇÕES DA ROLETA ---
-        // Apenas a nova key "teste dois" está válida
-        const VALID_KEYS = [
-            "teste dois"
-        ];
+        const VALID_KEYS = ["teste3", "teste4"];
 
         let isSpinning = false;
-        let currentRotation = 90; // Começa deitada
+        let currentRotation = 90; 
 
         function isKeyUsed(key) {
             const usedKeys = JSON.parse(localStorage.getItem('usedMysticKeys') || '[]');
@@ -326,7 +314,6 @@
 
         function sendToDiscord(nick, key, prize) {
             if (WEBHOOK_URL === "COLE_O_LINK_DO_SEU_WEBHOOK_AQUI") return;
-
             const payload = {
                 embeds: [{
                     title: "🎰 Novo Giro na Roleta!",
@@ -339,12 +326,11 @@
                     timestamp: new Date().toISOString()
                 }]
             };
-
             fetch(WEBHOOK_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
-            }).catch(err => console.error("Erro ao enviar para o Discord:", err));
+            }).catch(err => console.error(err));
         }
 
         function spinWheel() {
@@ -353,6 +339,8 @@
             const spinBtn = document.getElementById('spinBtn');
             const resultMsg = document.getElementById('resultMessage');
             const wheel = document.getElementById('wheel');
+            const txtUp = document.getElementById('txt-up');
+            const txtNada = document.getElementById('txt-nada');
 
             if (!discordNick) {
                 resultMsg.textContent = "⚠️ Digite seu nick do Discord!";
@@ -397,7 +385,13 @@
             const targetRotation = currentRotation + (1800) + (stopAngle - currentAngleMod + randomOffset);
 
             currentRotation = targetRotation;
+            
+            // Gira a roda
             wheel.style.transform = `rotate(${currentRotation}deg)`;
+            
+            // Gira os textos junto, mantendo a posição inicial deles
+            txtUp.style.transform = `translate(-50%, -50%) rotate(${currentRotation}deg)`;
+            txtNada.style.transform = `translate(-50%, -50%) rotate(${currentRotation}deg)`;
 
             setTimeout(() => {
                 isSpinning = false;
