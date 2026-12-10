@@ -76,23 +76,19 @@
 
         /* --- ÁREA DA ROLETA --- */
         .wheel-container {
-            --offset: 80px; /* distância do texto até o centro */
+            --offset: 80px;
             position: relative;
             width: 280px;
             height: 280px;
             margin: 0 auto;
         }
 
-        /* A Roda que gira (os textos ficam DENTRO dela e giram junto) */
         .wheel {
             width: 100%;
             height: 100%;
             border-radius: 50%;
             border: 8px solid #2e1b4a;
             box-shadow: 0 0 30px rgba(125, 60, 232, 0.5), inset 0 0 20px rgba(0,0,0,0.8);
-
-            /* Azul = UP GRÁTIS (0° a 180°, lado direito)
-               Roxo = NADA (180° a 360°, lado esquerdo) */
             background: conic-gradient(
                 #1b3b5c 0deg 180deg,
                 #4a2b75 180deg 360deg
@@ -127,7 +123,6 @@
             color: #d9b3ff;
         }
 
-        /* Ponteiro */
         .pointer {
             position: absolute;
             top: -15px;
@@ -142,7 +137,6 @@
             z-index: 30;
         }
 
-        /* Centro da roleta */
         .wheel-center {
             position: absolute;
             top: 50%;
@@ -162,7 +156,6 @@
             z-index: 30;
         }
 
-        /* --- CONTROLES --- */
         .controls {
             width: 100%;
             display: flex;
@@ -260,7 +253,6 @@
         <div class="wheel-container">
             <div class="pointer"></div>
 
-            <!-- Roda colorida: os textos estão dentro dela e giram junto -->
             <div class="wheel" id="wheel">
                 <div class="wheel-text text-up">UP<br>GRÁTIS</div>
                 <div class="wheel-text text-nada">NADA</div>
@@ -288,129 +280,102 @@
     </div>
 
     <script>
-        const WEBHOOK_URL = "COLE_O_LINK_DO_SEU_WEBHOOK_AQUI";
-        const VALID_KEYS = ["teste3", "teste4"];
-        const WIN_CHANCE = 0.01; // 1% de chance de sair UP GRÁTIS
+        // Link do seu Apps Script configurado:
+        const API_URL = "https://script.google.com/macros/s/AKfycbyAaz64qYUMhXEG118VnROKDG6ov2SOD71zkoZCbt1Ou0OHG-gk3VSlAy7vnGDkP8BA/exec";
 
         let isSpinning = false;
         let currentRotation = 0;
 
-        function isKeyUsed(key) {
-            const usedKeys = JSON.parse(localStorage.getItem('usedMysticKeys') || '[]');
-            return usedKeys.includes(key);
-        }
-
-        function markKeyAsUsed(key) {
-            const usedKeys = JSON.parse(localStorage.getItem('usedMysticKeys') || '[]');
-            usedKeys.push(key);
-            localStorage.setItem('usedMysticKeys', JSON.stringify(usedKeys));
-        }
-
-        function sendToDiscord(nick, key, prize) {
-            if (WEBHOOK_URL === "COLE_O_LINK_DO_SEU_WEBHOOK_AQUI") return;
-            const payload = {
-                embeds: [{
-                    title: "🎰 Novo Giro na Roleta!",
-                    color: prize === "UP GRÁTIS" ? 5763719 : 15548997,
-                    fields: [
-                        { name: "👤 Nick do Discord", value: nick, inline: true },
-                        { name: "🔑 Key Utilizada", value: key, inline: true },
-                        { name: "🏆 Resultado", value: prize, inline: false }
-                    ],
-                    timestamp: new Date().toISOString()
-                }]
-            };
-            fetch(WEBHOOK_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            }).catch(err => console.error(err));
-        }
-
-        // Lê qual lado da roda está embaixo do ponteiro (que fica no topo)
         function getResultUnderPointer(rotation) {
             const wheelAngle = ((rotation % 360) + 360) % 360;
-            // ângulo da roda que está no topo (0° = topo, sentido horário)
             const underPointer = (360 - wheelAngle) % 360;
             return underPointer < 180 ? "UP GRÁTIS" : "NADA";
         }
 
-        function spinWheel() {
+        function showMessage(text, cls) {
+            const resultMsg = document.getElementById('resultMessage');
+            resultMsg.textContent = text;
+            resultMsg.className = "result-message " + (cls || "");
+        }
+
+        function startSpinAnimation(serverResult, onDone) {
+            const wheel = document.getElementById('wheel');
+            const isWinner = serverResult === "UP GRÁTIS";
+
+            // Sorteia onde a roda vai parar dentro da metade correta
+            const underPointer = isWinner
+                ? 20 + Math.random() * 140
+                : 200 + Math.random() * 140;
+
+            const targetMod = (360 - underPointer) % 360;
+            const currentMod = ((currentRotation % 360) + 360) % 360;
+            const delta = (targetMod - currentMod + 360) % 360;
+
+            currentRotation += 360 * 5 + delta; // Gira 5 voltas + o ângulo final
+            wheel.style.transform = `rotate(${currentRotation}deg)`;
+
+            setTimeout(onDone, 5100); // Espera a animação terminar
+        }
+
+        async function spinWheel() {
+            if (isSpinning) return;
+
             const discordNick = document.getElementById('discordNick').value.trim();
             const keyInput = document.getElementById('keyInput').value.trim();
             const spinBtn = document.getElementById('spinBtn');
-            const resultMsg = document.getElementById('resultMessage');
-            const wheel = document.getElementById('wheel');
 
-            if (isSpinning) return;
-
-            if (!discordNick) {
-                resultMsg.textContent = "⚠️ Digite seu nick do Discord!";
-                resultMsg.className = "result-message result-lose";
-                return;
-            }
-
-            if (!keyInput) {
-                resultMsg.textContent = "⚠️ Digite uma key!";
-                resultMsg.className = "result-message result-lose";
-                return;
-            }
-
-            if (!VALID_KEYS.includes(keyInput)) {
-                resultMsg.textContent = "❌ Key inválida!";
-                resultMsg.className = "result-message result-lose";
-                return;
-            }
-
-            if (isKeyUsed(keyInput)) {
-                resultMsg.textContent = "❌ Esta key já foi usada!";
-                resultMsg.className = "result-message result-lose";
+            if (!discordNick) { showMessage("⚠️ Digite seu nick do Discord!", "result-lose"); return; }
+            if (!keyInput)    { showMessage("⚠️ Digite uma key!", "result-lose"); return; }
+            if (API_URL === "COLE_AQUI_A_URL_DO_APPS_SCRIPT") {
+                showMessage("⚠️ Roleta ainda não configurada.", "result-lose");
                 return;
             }
 
             isSpinning = true;
             spinBtn.disabled = true;
-            resultMsg.textContent = "Girando...";
-            resultMsg.className = "result-message";
+            showMessage("Verificando key...", "");
 
-            markKeyAsUsed(keyInput);
+            let data;
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ nick: discordNick, key: keyInput })
+                });
+                data = await response.json();
+            } catch (err) {
+                showMessage("⚠️ Erro de conexão. Tente novamente.", "result-lose");
+                isSpinning = false;
+                spinBtn.disabled = false;
+                return;
+            }
 
-            // Sorteio: 1% UP GRÁTIS
-            const isWinner = Math.random() < WIN_CHANCE;
+            if (!data.ok) {
+                const erros = {
+                    invalid: "❌ Key inválida!",
+                    used: "❌ Esta key já foi usada!",
+                    empty: "⚠️ Preencha o nick e a key!",
+                    server: "⚠️ Erro no servidor. Tente novamente."
+                };
+                showMessage(erros[data.error] || "⚠️ Erro. Tente novamente.", "result-lose");
+                isSpinning = false;
+                spinBtn.disabled = false;
+                return;
+            }
 
-            // Ponto da roda que vai parar embaixo do ponteiro
-            // UP GRÁTIS = 0°–180° | NADA = 180°–360° (com margem das bordas)
-            const underPointer = isWinner
-                ? 20 + Math.random() * 140    // dentro de 20° a 160°
-                : 200 + Math.random() * 140;  // dentro de 200° a 340°
+            // Key válida e resultado definido pelo servidor
+            showMessage("Girando...", "");
 
-            // Rotação final da roda (mod 360) para esse ponto ficar no topo
-            const targetMod = (360 - underPointer) % 360;
-            const currentMod = ((currentRotation % 360) + 360) % 360;
-            const delta = (targetMod - currentMod + 360) % 360;
-
-            currentRotation += 360 * 5 + delta; // 5 voltas completas + ajuste
-
-            // Só a roda gira — os textos estão dentro dela e giram junto
-            wheel.style.transform = `rotate(${currentRotation}deg)`;
-
-            setTimeout(() => {
+            startSpinAnimation(data.result, () => {
                 isSpinning = false;
                 spinBtn.disabled = false;
 
-                // Resultado definido pelo que realmente parou embaixo do ponteiro
-                const resultadoFinal = getResultUnderPointer(currentRotation);
-
-                sendToDiscord(discordNick, keyInput, resultadoFinal);
-
-                if (resultadoFinal === "UP GRÁTIS") {
-                    resultMsg.textContent = "🎉 Parabéns! Você ganhou UP GRÁTIS!";
-                    resultMsg.className = "result-message result-win";
+                // Confirma visualmente o resultado que está no ponteiro
+                if (getResultUnderPointer(currentRotation) === "UP GRÁTIS") {
+                    showMessage("🎉 Parabéns! Você ganhou UP GRÁTIS!", "result-win");
                 } else {
-                    resultMsg.textContent = "😢 Que pena... Caiu NADA. Tente outra key!";
-                    resultMsg.className = "result-message result-lose";
+                    showMessage("😢 Que pena... Caiu NADA. Tente outra key!", "result-lose");
                 }
-            }, 5100);
+            });
         }
     </script>
 </body>
