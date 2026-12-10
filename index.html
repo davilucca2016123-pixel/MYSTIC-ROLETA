@@ -76,59 +76,55 @@
 
         /* --- ÁREA DA ROLETA --- */
         .wheel-container {
+            --offset: 80px; /* distância do texto até o centro */
             position: relative;
             width: 280px;
             height: 280px;
             margin: 0 auto;
         }
 
-        /* Textos nas laterais (Fixos, mas vão girar) */
-        .wheel-text {
-            position: absolute;
-            font-weight: 900;
-            font-size: 1.4rem;
-            letter-spacing: 1px;
-            text-shadow: 0 2px 10px rgba(0,0,0,1);
-            z-index: 20;
-            pointer-events: none;
-            top: 50%;
-            left: 50%;
-            width: 100%;
-            text-align: center;
-            /* Começam retos */
-            transform: translate(-50%, -50%) rotate(0deg);
-            transition: transform 5s cubic-bezier(0.17, 0.67, 0.12, 0.99);
-        }
-
-        .text-up {
-            margin-top: -70px; /* Posição inicial em cima */
-            color: #99ddff;
-        }
-
-        .text-nada {
-            margin-top: 70px; /* Posição inicial embaixo */
-            color: #d9b3ff;
-        }
-
-        /* A Roda que gira */
+        /* A Roda que gira (os textos ficam DENTRO dela e giram junto) */
         .wheel {
             width: 100%;
             height: 100%;
             border-radius: 50%;
             border: 8px solid #2e1b4a;
             box-shadow: 0 0 30px rgba(125, 60, 232, 0.5), inset 0 0 20px rgba(0,0,0,0.8);
-            
-            /* Azul em cima (0-180), Roxo embaixo (180-360) */
+
+            /* Azul = UP GRÁTIS (0° a 180°, lado direito)
+               Roxo = NADA (180° a 360°, lado esquerdo) */
             background: conic-gradient(
-                #1b3b5c 0deg 180deg, 
+                #1b3b5c 0deg 180deg,
                 #4a2b75 180deg 360deg
             );
             transition: transform 5s cubic-bezier(0.17, 0.67, 0.12, 0.99);
             position: relative;
             z-index: 10;
-            
-            /* Deitada */
-            transform: rotate(90deg);
+            transform: rotate(0deg);
+        }
+
+        .wheel-text {
+            position: absolute;
+            top: 50%;
+            font-weight: 900;
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+            white-space: nowrap;
+            text-align: center;
+            line-height: 1.2;
+            text-shadow: 0 2px 10px rgba(0,0,0,1);
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+        }
+
+        .text-up {
+            left: calc(50% + var(--offset));
+            color: #99ddff;
+        }
+
+        .text-nada {
+            left: calc(50% - var(--offset));
+            color: #d9b3ff;
         }
 
         /* Ponteiro */
@@ -246,11 +242,9 @@
 
         @media (max-width: 480px) {
             .container { padding: 2rem 1.5rem; }
-            .wheel-container { width: 240px; height: 240px; }
+            .wheel-container { width: 240px; height: 240px; --offset: 68px; }
             h1 { font-size: 2rem; }
-            .wheel-text { font-size: 1.2rem; }
-            .text-up { margin-top: -60px; }
-            .text-nada { margin-top: 60px; }
+            .wheel-text { font-size: 0.95rem; }
         }
     </style>
 </head>
@@ -265,14 +259,13 @@
         <!-- Roleta -->
         <div class="wheel-container">
             <div class="pointer"></div>
-            
-            <!-- Textos nas laterais -->
-            <div class="wheel-text text-up" id="txt-up">UP GRÁTIS</div>
-            <div class="wheel-text text-nada" id="txt-nada">NADA</div>
 
-            <!-- A roda colorida -->
-            <div class="wheel" id="wheel"></div>
-            
+            <!-- Roda colorida: os textos estão dentro dela e giram junto -->
+            <div class="wheel" id="wheel">
+                <div class="wheel-text text-up">UP<br>GRÁTIS</div>
+                <div class="wheel-text text-nada">NADA</div>
+            </div>
+
             <div class="wheel-center">🎁</div>
         </div>
 
@@ -287,19 +280,20 @@
                 <label for="keyInput">Insira sua Key para girar:</label>
                 <input type="text" id="keyInput" class="key-input" placeholder="Digite sua Key">
             </div>
-            
+
             <button id="spinBtn" class="spin-btn" onclick="spinWheel()">Girar Roleta</button>
-            
+
             <div id="resultMessage" class="result-message"></div>
         </div>
     </div>
 
     <script>
-        const WEBHOOK_URL = "COLE_O_LINK_DO_SEU_WEBHOOK_AQUI"; 
+        const WEBHOOK_URL = "COLE_O_LINK_DO_SEU_WEBHOOK_AQUI";
         const VALID_KEYS = ["teste3", "teste4"];
+        const WIN_CHANCE = 0.01; // 1% de chance de sair UP GRÁTIS
 
         let isSpinning = false;
-        let currentRotation = 90; 
+        let currentRotation = 0;
 
         function isKeyUsed(key) {
             const usedKeys = JSON.parse(localStorage.getItem('usedMysticKeys') || '[]');
@@ -333,14 +327,22 @@
             }).catch(err => console.error(err));
         }
 
+        // Lê qual lado da roda está embaixo do ponteiro (que fica no topo)
+        function getResultUnderPointer(rotation) {
+            const wheelAngle = ((rotation % 360) + 360) % 360;
+            // ângulo da roda que está no topo (0° = topo, sentido horário)
+            const underPointer = (360 - wheelAngle) % 360;
+            return underPointer < 180 ? "UP GRÁTIS" : "NADA";
+        }
+
         function spinWheel() {
             const discordNick = document.getElementById('discordNick').value.trim();
             const keyInput = document.getElementById('keyInput').value.trim();
             const spinBtn = document.getElementById('spinBtn');
             const resultMsg = document.getElementById('resultMessage');
             const wheel = document.getElementById('wheel');
-            const txtUp = document.getElementById('txt-up');
-            const txtNada = document.getElementById('txt-nada');
+
+            if (isSpinning) return;
 
             if (!discordNick) {
                 resultMsg.textContent = "⚠️ Digite seu nick do Discord!";
@@ -366,8 +368,6 @@
                 return;
             }
 
-            if (isSpinning) return;
-
             isSpinning = true;
             spinBtn.disabled = true;
             resultMsg.textContent = "Girando...";
@@ -375,31 +375,35 @@
 
             markKeyAsUsed(keyInput);
 
-            const isWinner = Math.random() < 0.01; 
-            const resultadoFinal = isWinner ? "UP GRÁTIS" : "NADA";
+            // Sorteio: 1% UP GRÁTIS
+            const isWinner = Math.random() < WIN_CHANCE;
 
-            let stopAngle = isWinner ? 90 : 270; 
-            const randomOffset = Math.floor(Math.random() * 60) - 30; 
-            
-            const currentAngleMod = currentRotation % 360;
-            const targetRotation = currentRotation + (1800) + (stopAngle - currentAngleMod + randomOffset);
+            // Ponto da roda que vai parar embaixo do ponteiro
+            // UP GRÁTIS = 0°–180° | NADA = 180°–360° (com margem das bordas)
+            const underPointer = isWinner
+                ? 20 + Math.random() * 140    // dentro de 20° a 160°
+                : 200 + Math.random() * 140;  // dentro de 200° a 340°
 
-            currentRotation = targetRotation;
-            
-            // Gira a roda
+            // Rotação final da roda (mod 360) para esse ponto ficar no topo
+            const targetMod = (360 - underPointer) % 360;
+            const currentMod = ((currentRotation % 360) + 360) % 360;
+            const delta = (targetMod - currentMod + 360) % 360;
+
+            currentRotation += 360 * 5 + delta; // 5 voltas completas + ajuste
+
+            // Só a roda gira — os textos estão dentro dela e giram junto
             wheel.style.transform = `rotate(${currentRotation}deg)`;
-            
-            // Gira os textos junto, mantendo a posição inicial deles
-            txtUp.style.transform = `translate(-50%, -50%) rotate(${currentRotation}deg)`;
-            txtNada.style.transform = `translate(-50%, -50%) rotate(${currentRotation}deg)`;
 
             setTimeout(() => {
                 isSpinning = false;
                 spinBtn.disabled = false;
 
+                // Resultado definido pelo que realmente parou embaixo do ponteiro
+                const resultadoFinal = getResultUnderPointer(currentRotation);
+
                 sendToDiscord(discordNick, keyInput, resultadoFinal);
 
-                if (isWinner) {
+                if (resultadoFinal === "UP GRÁTIS") {
                     resultMsg.textContent = "🎉 Parabéns! Você ganhou UP GRÁTIS!";
                     resultMsg.className = "result-message result-win";
                 } else {
