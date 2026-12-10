@@ -280,8 +280,14 @@
     </div>
 
     <script>
-        // Link do seu Apps Script configurado:
-        const API_URL = "https://script.google.com/macros/s/AKfycbyAaz64qYUMhXEG118VnROKDG6ov2SOD71zkoZCbt1Ou0OHG-gk3VSlAy7vnGDkP8BA/exec";
+        // URL atualizada do seu Apps Script
+        const API_URL = "https://script.google.com/macros/s/AKfycbzozDiRioh5rZ_9bBVV5N3bxqEnA8e7UAPlG6Uk2vmeouRwBIfiK6C3OJ_uO7kQCoN2hQ/exec";
+
+        // Lista de keys válidas
+        const VALID_KEYS = [
+            "MYSTIC-001", "MYSTIC-002", "MYSTIC-003", "MYSTIC-004", "MYSTIC-005",
+            "MYSTIC-006", "MYSTIC-007", "MYSTIC-008", "MYSTIC-009", "MYSTIC-010"
+        ];
 
         let isSpinning = false;
         let currentRotation = 0;
@@ -302,7 +308,6 @@
             const wheel = document.getElementById('wheel');
             const isWinner = serverResult === "UP GRÁTIS";
 
-            // Sorteia onde a roda vai parar dentro da metade correta
             const underPointer = isWinner
                 ? 20 + Math.random() * 140
                 : 200 + Math.random() * 140;
@@ -311,10 +316,10 @@
             const currentMod = ((currentRotation % 360) + 360) % 360;
             const delta = (targetMod - currentMod + 360) % 360;
 
-            currentRotation += 360 * 5 + delta; // Gira 5 voltas + o ângulo final
+            currentRotation += 360 * 5 + delta; 
             wheel.style.transform = `rotate(${currentRotation}deg)`;
 
-            setTimeout(onDone, 5100); // Espera a animação terminar
+            setTimeout(onDone, 5100); 
         }
 
         async function spinWheel() {
@@ -326,8 +331,10 @@
 
             if (!discordNick) { showMessage("⚠️ Digite seu nick do Discord!", "result-lose"); return; }
             if (!keyInput)    { showMessage("⚠️ Digite uma key!", "result-lose"); return; }
-            if (API_URL === "COLE_AQUI_A_URL_DO_APPS_SCRIPT") {
-                showMessage("⚠️ Roleta ainda não configurada.", "result-lose");
+            
+            // Verifica a key na lista antes de ir pro servidor
+            if (!VALID_KEYS.includes(keyInput)) {
+                showMessage("❌ Key inválida!", "result-lose");
                 return;
             }
 
@@ -362,14 +369,12 @@
                 return;
             }
 
-            // Key válida e resultado definido pelo servidor
             showMessage("Girando...", "");
 
             startSpinAnimation(data.result, () => {
                 isSpinning = false;
                 spinBtn.disabled = false;
 
-                // Confirma visualmente o resultado que está no ponteiro
                 if (getResultUnderPointer(currentRotation) === "UP GRÁTIS") {
                     showMessage("🎉 Parabéns! Você ganhou UP GRÁTIS!", "result-win");
                 } else {
