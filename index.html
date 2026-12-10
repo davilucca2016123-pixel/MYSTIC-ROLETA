@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mystic Community - Roleta</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at 50% 20%, #1e1230, #0b0515);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+            color: #e9e2f5;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #d9b3ff, #a55eea, #7d3ce8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 0.5rem;
+            filter: drop-shadow(0 0 12px #7d3ce8);
+        }
+
+        .discord-link {
+            font-size: 1rem;
+            color: #b9a7d9;
+            text-decoration: none;
+            background: #1e1230;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            border: 1px solid #4a2d7a;
+            display: inline-block;
+            transition: all 0.2s;
+        }
+
+        .discord-link:hover {
+            background: #2e1b4a;
+            border-color: #a06eff;
+            color: #ffffff;
+            box-shadow: 0 0 15px rgba(160, 110, 255, 0.4);
+        }
+
+        .container {
+            background: rgba(30, 20, 50, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid #4a2d7a;
+            border-radius: 24px;
+            padding: 3rem 2.5rem;
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(140, 70, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        /* --- ÁREA DA ROLETA --- */
+        .wheel-container {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            margin: 0 auto;
+        }
+
+        /* Textos FIXOS e RETOS (Ficam por cima da roda) */
+        .wheel-text {
+            position: absolute;
+            font-weight: 900;
+            font-size: 1.4rem;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 10px rgba(0,0,0,1);
+            z-index: 20;
+            pointer-events: none;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            text-align: center;
+        }
+
+        /* CORES DAS PALAVRAS */
+        .text-up {
+            top: 25%; 
+            color: #99ddff;
+        }
+
+        .text-nada {
+            top: 75%; 
+            color: #d9b3ff;
+        }
+
+        /* A Roda que gira por baixo dos textos */
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 8px solid #2e1b4a;
+            box-shadow: 0 0 30px rgba(125, 60, 232, 0.5), inset 0 0 20px rgba(0,0,0,0.8);
+            
+            /* Cores: Azul em cima (0-180), Roxo embaixo (180-360) */
+            background: conic-gradient(
+                #1b3b5c 0deg 180deg, 
+                #4a2b75 180deg 360deg
+            );
+            transition: transform 5s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+            position: relative;
+            z-index: 10;
+            
+            /* DEITADA NO COMEÇO: Gira 90 graus para ficar lado a lado */
+            transform: rotate(90deg);
+        }
+
+        /* Ponteiro */
+        .pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 40px solid #ff3b3b;
+            filter: drop-shadow(0 0 10px #ff3b3b);
+            z-index: 30;
+        }
+
+        /* Centro da roleta */
+        .wheel-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            background: #1a0b2e;
+            border-radius: 50%;
+            border: 4px solid #a06eff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(160, 110, 255, 0.8);
+            z-index: 30;
+        }
+
+        /* --- CONTROLES --- */
+        .controls {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            text-align: left;
+        }
+
+        .input-group label {
+            font-size: 0.9rem;
+            color: #cbb8f0;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+
+        .key-input {
+            background: #1e1230;
+            border: 1px solid #4a2d7a;
+            color: #dccaff;
+            padding: 1rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        .key-input:focus {
+            border-color: #a06eff;
+            box-shadow: 0 0 15px rgba(160, 110, 255, 0.3);
+        }
+
+        .spin-btn {
+            background: linear-gradient(135deg, #7d3ce8, #5a1ba8);
+            color: #ffffff;
+            font-size: 1.1rem;
+            font-weight: 800;
+            padding: 1.2rem;
+            border-radius: 12px;
+            border: 2px solid #9a5eff;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 8px 25px rgba(125, 60, 232, 0.4);
+            margin-top: 0.5rem;
+        }
+
+        .spin-btn:hover:not(:disabled) {
+            background: linear-gradient(135deg, #9a5eff, #7d3ce8);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 35px rgba(125, 60, 232, 0.6);
+        }
+
+        .spin-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-message {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 1rem;
+            min-height: 30px;
+            transition: all 0.3s;
+        }
+
+        .result-win { color: #5fdb7a; text-shadow: 0 0 10px #5fdb7a; }
+        .result-lose { color: #ff6b6b; text-shadow: 0 0 10px #ff6b6b; }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 2rem 1.5rem;
+            }
+            .wheel-container {
+                width: 240px;
+                height: 240px;
+            }
+            h1 {
+                font-size: 2rem;
+            }
+            .wheel-text {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>MYSTIC COMMUNITY</h1>
+        <a href="https://discord.gg/AgXJyyVZAn" target="_blank" class="discord-link">discord.gg/AgXJyyVZAn</a>
+    </div>
+
+    <div class="container">
+        <!-- Roleta -->
+        <div class="wheel-container">
+            <div class="pointer"></div>
+            
+            <!-- Textos Fixos e Retos -->
+            <div class="wheel-text text-up">UP GRÁTIS</div>
+            <div class="wheel-text text-nada">NADA</div>
+
+            <!-- A roda colorida que gira por baixo -->
+            <div class="wheel" id="wheel"></div>
+            
+            <div class="wheel-center">🎁</div>
+        </div>
+
+        <!-- Controles -->
+        <div class="controls">
+            <div class="input-group">
+                <label for="discordNick">Seu Nick do Discord:</label>
+                <input type="text" id="discordNick" class="key-input" placeholder="Digite seu nick do Discord">
+            </div>
+
+            <div class="input-group">
+                <label for="keyInput">Insira sua Key para girar:</label>
+                <input type="text" id="keyInput" class="key-input" placeholder="Digite sua Key">
+            </div>
+            
+            <button id="spinBtn" class="spin-btn" onclick="spinWheel()">Girar Roleta</button>
+            
+            <div id="resultMessage" class="result-message"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÕES DO WEBHOOK DO DISCORD ---
+        const WEBHOOK_URL = "https://discord.com/api/webhooks/1580568953389064313/rBjd-ojpQ2xBndj0k5X74CckUJxCv3jxWg53rlqpK_mczFHtDExeSPtwjB-eJyChIuWe"; 
+
+        // --- CONFIGURAÇÕES DA ROLETA ---
+        // Agora SÓ existe a key "teste1"
+        const VALID_KEYS = [
+            "teste1"
+        ];
+
+        let isSpinning = false;
+        let currentRotation = 90; // Começa deitada
+
+        function isKeyUsed(key) {
+            const usedKeys = JSON.parse(localStorage.getItem('usedMysticKeys') || '[]');
+            return usedKeys.includes(key);
+        }
+
+        function markKeyAsUsed(key) {
+            const usedKeys = JSON.parse(localStorage.getItem('usedMysticKeys') || '[]');
+            usedKeys.push(key);
+            localStorage.setItem('usedMysticKeys', JSON.stringify(usedKeys));
+        }
+
+        function sendToDiscord(nick, key, prize) {
+            if (WEBHOOK_URL === "COLE_O_LINK_DO_SEU_WEBHOOK_AQUI") return;
+
+            const payload = {
+                embeds: [{
+                    title: "🎰 Novo Giro na Roleta!",
+                    color: prize === "UP GRÁTIS" ? 5763719 : 15548997,
+                    fields: [
+                        { name: "👤 Nick do Discord", value: nick, inline: true },
+                        { name: "🔑 Key Utilizada", value: key, inline: true },
+                        { name: "🏆 Resultado", value: prize, inline: false }
+                    ],
+                    timestamp: new Date().toISOString()
+                }]
+            };
+
+            fetch(WEBHOOK_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).catch(err => console.error("Erro ao enviar para o Discord:", err));
+        }
+
+        function spinWheel() {
+            const discordNick = document.getElementById('discordNick').value.trim();
+            const keyInput = document.getElementById('keyInput').value.trim();
+            const spinBtn = document.getElementById('spinBtn');
+            const resultMsg = document.getElementById('resultMessage');
+            const wheel = document.getElementById('wheel');
+
+            if (!discordNick) {
+                resultMsg.textContent = "⚠️ Digite seu nick do Discord!";
+                resultMsg.className = "result-message result-lose";
+                return;
+            }
+
+            if (!keyInput) {
+                resultMsg.textContent = "⚠️ Digite uma key!";
+                resultMsg.className = "result-message result-lose";
+                return;
+            }
+
+            if (!VALID_KEYS.includes(keyInput)) {
+                resultMsg.textContent = "❌ Key inválida!";
+                resultMsg.className = "result-message result-lose";
+                return;
+            }
+
+            if (isKeyUsed(keyInput)) {
+                resultMsg.textContent = "❌ Esta key já foi usada!";
+                resultMsg.className = "result-message result-lose";
+                return;
+            }
+
+            if (isSpinning) return;
+
+            isSpinning = true;
+            spinBtn.disabled = true;
+            resultMsg.textContent = "Girando...";
+            resultMsg.className = "result-message";
+
+            markKeyAsUsed(keyInput);
+
+            const isWinner = Math.random() < 0.01; 
+            const resultadoFinal = isWinner ? "UP GRÁTIS" : "NADA";
+
+            let stopAngle = isWinner ? 90 : 270; 
+            const randomOffset = Math.floor(Math.random() * 60) - 30; 
+            
+            const currentAngleMod = currentRotation % 360;
+            const targetRotation = currentRotation + (1800) + (stopAngle - currentAngleMod + randomOffset);
+
+            currentRotation = targetRotation;
+            wheel.style.transform = `rotate(${currentRotation}deg)`;
+
+            setTimeout(() => {
+                isSpinning = false;
+                spinBtn.disabled = false;
+
+                sendToDiscord(discordNick, keyInput, resultadoFinal);
+
+                if (isWinner) {
+                    resultMsg.textContent = "🎉 Parabéns! Você ganhou UP GRÁTIS!";
+                    resultMsg.className = "result-message result-win";
+                } else {
+                    resultMsg.textContent = "😢 Que pena... Caiu NADA. Tente outra key!";
+                    resultMsg.className = "result-message result-lose";
+                }
+            }, 5100);
+        }
+    </script>
+</body>
+</html>
